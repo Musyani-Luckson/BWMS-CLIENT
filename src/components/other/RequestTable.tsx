@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect } from "react";
 import Table from "@mui/material/Table";
 import TableBody from "@mui/material/TableBody";
 import TableCell from "@mui/material/TableCell";
@@ -8,59 +8,27 @@ import TableRow from "@mui/material/TableRow";
 import Paper from "@mui/material/Paper";
 import AppButton from "./AppButton";
 import Box from "@mui/material/Box";
-import { useUserContext } from "../../hooks/UserContextHook";
+// import { useUserContext } from "../../hooks/UserContextHook";
 import {
+  FetchedRequestObj,
   priorityOptions,
   PriorityType,
   statusOptions,
   StatusType,
 } from "../../types/Request";
 import BasicSelect from "./BasicSelector";
+import { useRequestManagementContext } from "../../hooks/useRequestHook";
+import Loading from "./Loading";
+import { Role } from "../../types/User";
+// import BasicMenu from "./Menu";
+import StatusMenu from "./Menu";
 
-type RowData = {
-  id: string;
-  requestId: number;
-  item: string;
-  quantity: number;
-  status: StatusType;
-  department: string;
-  priority: PriorityType;
-};
+export default function EnhancedTable({ role }: { role: Role }) {
+  const { getAllRequests, state, updateRequestStatus } =
+    useRequestManagementContext();
+  const { requests, loading } = state;
 
-function createData(
-  id: string,
-  requestId: number,
-  item: string,
-  quantity: number,
-  status: StatusType,
-  department: string,
-  priority: PriorityType
-): RowData {
-  return { id, requestId, item, quantity, status, department, priority };
-}
-
-const initialRows: RowData[] = [
-  createData("12345", 12345, "A4 Books", 50, "approved", "Finance", "High"),
-  createData("12346", 12346, "Pens", 100, "pending", "HR", "Low"),
-  createData("12347", 12347, "Notebooks", 30, "in progress", "IT", "Medium"),
-  createData("12348", 12348, "Markers", 20, "rejected", "Finance", "Medium"),
-  createData("12349", 12349, "Staplers", 15, "approved", "Admin", "Low"),
-  createData("12350", 12350, "Folders", 40, "pending", "HR", "High"),
-  createData(
-    "12351",
-    12351,
-    "Calculator",
-    10,
-    "approved",
-    "Accounting",
-    "Medium"
-  ),
-];
-
-export default function EnhancedTable() {
-  const { user } = useUserContext();
-
-  const [rows, setRows] = React.useState<RowData[]>(initialRows);
+  const [rows, setRows] = React.useState<FetchedRequestObj[]>([]);
   const [filterStatus, setFilterStatus] = React.useState<StatusType | "All">(
     "All"
   );
@@ -69,11 +37,21 @@ export default function EnhancedTable() {
   >("All");
   const [sortAsc, setSortAsc] = React.useState<boolean>(true);
 
-  // const priorityWeight: Record<PriorityType, number> = {
-  //   Low: 1,
-  //   Medium: 2,
-  //   High: 3,
-  // };
+  useEffect(() => {
+    getAllRequests();
+  }, []);
+
+  useEffect(() => {
+    setRows(requests);
+  }, [requests]);
+
+  if (loading) {
+    return (
+      <div className="loadingParentDiv">
+        <Loading />
+      </div>
+    );
+  }
 
   const filteredRows = rows.filter(
     (row) =>
@@ -82,11 +60,18 @@ export default function EnhancedTable() {
   );
 
   const sortedRows = [...filteredRows].sort((a, b) =>
-    sortAsc ? a.requestId - b.requestId : b.requestId - a.requestId
+    sortAsc ? a.quantity - b.quantity : b.quantity - a.quantity
   );
 
-  const handleStatusChange = (request: RowData) => {
-    alert(`Status clicked for ${request.item}`);
+  const handleStatusChange = async (
+    requestId: string,
+    newStatus: StatusType
+  ) => {
+    if (role === "STORES_MANAGER" || role === "PROCUREMENT_OFFICER") {
+      await updateRequestStatus(requestId, newStatus);
+    } else {
+      // alert("STORE'S MANAGER CAN APPROVE");
+    }
   };
 
   return (
@@ -132,50 +117,49 @@ export default function EnhancedTable() {
           <TableHead>
             <TableRow sx={{ backgroundColor: "#f5f5f5" }}>
               <TableCell>ID</TableCell>
-              <TableCell align="left">Request ID</TableCell>
               <TableCell align="left">Item</TableCell>
-              <TableCell align="right">Quantity</TableCell>
-              <TableCell align="left">Department</TableCell>
+              <TableCell align="left">Quantity</TableCell>
+              <TableCell align="right">Department</TableCell>
               <TableCell align="left">Priority</TableCell>
-              <TableCell align="center">Status</TableCell>
+              <TableCell align="left">Status</TableCell>
+              {/* <TableCell align="center">Status</TableCell> */}
             </TableRow>
           </TableHead>
           <TableBody>
-            {sortedRows.map((row, index) => (
+            {sortedRows.map((request, index) => (
               <TableRow
-                key={row.id}
+                key={request.requestId}
                 sx={{
                   backgroundColor: index % 2 === 0 ? "#fff" : "#fafafa",
                   "&:hover": { backgroundColor: "#e3f2fd" },
                 }}
               >
                 <TableCell component="th" scope="row">
-                  {row.id}
+                  {request.requestId}
                 </TableCell>
-                <TableCell align="left">{row.requestId}</TableCell>
-                <TableCell align="left">{row.item}</TableCell>
-                <TableCell align="right">{row.quantity}</TableCell>
-                <TableCell align="left">{row.department}</TableCell>
-                <TableCell align="left">{row.priority}</TableCell>
+                <TableCell align="left">{request.item}</TableCell>
+                <TableCell align="left">{request.quantity}</TableCell>
+                <TableCell align="right">
+                  {request.from.departmentName}
+                </TableCell>
+                <TableCell align="left">{request.priority}</TableCell>
                 <TableCell align="left">
-                  {(user?.user?.role === "department_staff" ||
-                    user?.user?.role === "storekeeper") && (
-                    <AppButton
-                      onClick={() => handleStatusChange(row)}
-                      variant="contained"
-                      color={
-                        row.status === "pending"
-                          ? "primary"
-                          : row.status === "approved"
-                          ? "success"
-                          : row.status === "rejected"
-                          ? "error"
-                          : "inherit"
-                      }
-                    >
-                      {row.status}
-                    </AppButton>
-                  )}
+                  {/* {(user?.user?.role === "DEPARTMENT_DEAN" ||
+                    user?.user?.role === "STORES_MANAGER") && (
+                    // <AppButton
+                    //   onClick={() => handleStatusChange(request)}
+                    //   variant="contained"
+                    //   color={getStatusColor(request.status)}
+                    // >
+                    //   {request.status}
+                    // </AppButton>
+                  )} */}
+                  <StatusMenu
+                    status={request.status}
+                    onChange={(newStatus) =>
+                      handleStatusChange(request.requestId, newStatus)
+                    }
+                  />
                 </TableCell>
               </TableRow>
             ))}

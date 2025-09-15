@@ -2,20 +2,19 @@ import { createContext, useReducer, ReactNode } from "react";
 import {
   requestReducer,
   initialState,
-  Request,
   RequestState,
 } from "../reducers/RequestsReducer";
+import { FetchedRequestObj, RequestObj, StatusType } from "../types/Request";
+import { mockRequests } from "../utils/Constants";
 
 // ----------------------
 // Context Type
 // ----------------------
 export type RequestManagementContextType = {
   state: RequestState;
-  makeRequest: (req: Request) => void;
-  listAllRequests: (reqs: Request[]) => void;
-  approveRequest: (id: string) => void;
-  rejectRequest: (id: string) => void;
-  viewSentRequests: (reqs: Request[]) => void;
+  makeRequest: (req: RequestObj) => void;
+  getAllRequests: () => void;
+  updateRequestStatus: (requestId: string, statusType: StatusType) => void;
 };
 
 // ----------------------
@@ -35,30 +34,38 @@ export const RequestManagementProvider = ({
 }) => {
   const [state, dispatch] = useReducer(requestReducer, initialState);
 
-  const makeRequest = (req: Request) =>
-    dispatch({ type: "MAKE_REQUEST", payload: req });
+  const makeRequest = (newRequest: RequestObj) => {
+    state.loading = true;
+    // add the responded req from the server on the payload
+    const respondedRequest: FetchedRequestObj = { ...newRequest };
+    dispatch({ type: "MAKE_REQUEST", payload: respondedRequest });
+    state.loading = true;
+  };
 
-  const listAllRequests = (reqs: Request[]) =>
-    dispatch({ type: "LIST_ALL_REQUESTS", payload: reqs });
+  const getAllRequests = () => {
+    state.loading = true;
+    dispatch({ type: "LIST_ALL_REQUESTS", payload: mockRequests });
+    state.loading = false;
+  };
 
-  const approveRequest = (id: string) =>
-    dispatch({ type: "APPROVE_A_REQUEST", payload: id });
-
-  const rejectRequest = (id: string) =>
-    dispatch({ type: "REJECT_A_REQUEST", payload: id });
-
-  const viewSentRequests = (reqs: Request[]) =>
-    dispatch({ type: "VIEW_SENT_REQUESTS", payload: reqs });
+  const updateRequestStatus = (requestId: string, statusType: StatusType) => {
+    // send the update to the server.
+    console.log(requestId, statusType);
+    state.loading = true;
+    dispatch({
+      type: "UPDATE_REQUEST_STATUS",
+      payload: { requestId, statusType },
+    });
+    state.loading = false;
+  };
 
   return (
     <RequestManagementContext.Provider
       value={{
         state,
         makeRequest,
-        listAllRequests,
-        approveRequest,
-        rejectRequest,
-        viewSentRequests,
+        getAllRequests,
+        updateRequestStatus,
       }}
     >
       {children}

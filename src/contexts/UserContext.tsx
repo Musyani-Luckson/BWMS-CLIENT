@@ -95,7 +95,7 @@ export const UserContextProvider = ({ children }: { children: ReactNode }) => {
             email: "john.doe@example.com",
             employeeId: "12345678",
             department: "registry",
-            role: "PROCUREMENT_OFFICER",
+            role: "ADMIN",
             blockchainId: "0x1234567890abcdef",
           },
         });

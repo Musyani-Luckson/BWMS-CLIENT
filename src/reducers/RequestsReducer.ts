@@ -1,53 +1,30 @@
-// ----------------------
-// Action constants
-// ----------------------
+import { FetchedRequestObj, StatusType } from "../types/Request";
+
 export const MAKE_REQUEST = "MAKE_REQUEST";
 export const LIST_ALL_REQUESTS = "LIST_ALL_REQUESTS";
-export const APPROVE_A_REQUEST = "APPROVE_A_REQUEST";
-export const REJECT_A_REQUEST = "REJECT_A_REQUEST";
-export const VIEW_SENT_REQUESTS = "VIEW_SENT_REQUESTS";
-
-// ----------------------
-// Types
-// ----------------------
-export interface Request {
-  id: string;
-  stockId: string;
-  requesterId: string;
-  quantity: number;
-  status: "pending" | "approved" | "rejected";
-  createdAt: string;
-  updatedAt?: string;
-}
+export const UPDATE_REQUEST_STATUS = "UPDATE_REQUEST_STATUS";
 
 export interface RequestState {
-  requests: Request[];
-  sentRequests: Request[];
+  requests: FetchedRequestObj[];
   loading: boolean;
   error?: string | null;
-  selectedRequest?: Request | null;
 }
 
 export type RequestActionTypes =
-  | { type: typeof MAKE_REQUEST; payload: Request }
-  | { type: typeof LIST_ALL_REQUESTS; payload: Request[] }
-  | { type: typeof APPROVE_A_REQUEST; payload: string } // requestId
-  | { type: typeof REJECT_A_REQUEST; payload: string } // requestId
-  | { type: typeof VIEW_SENT_REQUESTS; payload: Request[] };
+  | { type: typeof MAKE_REQUEST; payload: FetchedRequestObj }
+  | { type: typeof LIST_ALL_REQUESTS; payload: FetchedRequestObj[] }
+  | {
+      type: typeof UPDATE_REQUEST_STATUS;
+      payload: { requestId: string; statusType: StatusType };
+    };
 
-// ----------------------
-// Initial state
 // ----------------------
 export const initialState: RequestState = {
   requests: [],
-  sentRequests: [],
   loading: false,
   error: null,
-  selectedRequest: null,
 };
 
-// ----------------------
-// Reducer
 // ----------------------
 export const requestReducer = (
   state: RequestState = initialState,
@@ -58,30 +35,20 @@ export const requestReducer = (
       return {
         ...state,
         requests: [...state.requests, action.payload],
-        sentRequests: [...state.sentRequests, action.payload],
       };
 
     case LIST_ALL_REQUESTS:
       return { ...state, requests: action.payload };
 
-    case APPROVE_A_REQUEST:
+    case UPDATE_REQUEST_STATUS:
       return {
         ...state,
         requests: state.requests.map((req) =>
-          req.id === action.payload ? { ...req, status: "approved" } : req
+          req.requestId === action.payload.requestId
+            ? { ...req, status: action.payload.statusType }
+            : req
         ),
       };
-
-    case REJECT_A_REQUEST:
-      return {
-        ...state,
-        requests: state.requests.map((req) =>
-          req.id === action.payload ? { ...req, status: "rejected" } : req
-        ),
-      };
-
-    case VIEW_SENT_REQUESTS:
-      return { ...state, sentRequests: action.payload };
 
     default:
       return state;

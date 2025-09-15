@@ -8,6 +8,12 @@ export type StatusType =
 
 export type PriorityType = "Low" | "Medium" | "High";
 
+export const priorityLevels: { value: PriorityType; label: string }[] = [
+  { value: "Low", label: "Low" },
+  { value: "Medium", label: "Medium" },
+  { value: "High", label: "High" },
+];
+
 export const statusOptions: { value: StatusType | "All"; label: string }[] = [
   { value: "All", label: "All Statuses" },
   { value: "pending", label: "Pending" },
@@ -25,3 +31,32 @@ export const priorityOptions: { value: PriorityType | "All"; label: string }[] =
     { value: "Medium", label: "Medium" },
     { value: "High", label: "High" },
   ];
+
+export type RequestObj = {
+  item: string;
+  quantity: number;
+  priority: PriorityType;
+  reason: string;
+  from: {
+    userId?: string;
+    departmentName?: string;
+    departmentId?: string;
+  };
+};
+
+export type FetchedRequestObj = {
+  requestId: string;
+  blockchainId?: string;
+  item: string;
+  quantity: number;
+  priority: PriorityType;
+  reason: string;
+  status: StatusType;
+  from: {
+    userId?: string;
+    departmentId?: string;
+    departmentName?: string;
+  };
+  createdAt?: string;
+  updatedAt?: string;
+};

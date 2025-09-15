@@ -3,6 +3,7 @@ import RequestTableHeader from "../../components/other/RequestTableHeader";
 import AppButton from "../../components/other/AppButton";
 import RequestsPage from "../../components/other/RequestPage";
 import { Role } from "../../types/User";
+import EnhancedTable from "../../components/other/RequestTable";
 
 function Requests({ role }: { role: Role }) {
   return (
@@ -25,7 +26,8 @@ function Requests({ role }: { role: Role }) {
           </AppButton>
         </Link>
       </RequestTableHeader>
-      <RequestsPage />
+      {/* <RequestsPage /> */}
+      <EnhancedTable role={role} />
     </div>
   );
 }

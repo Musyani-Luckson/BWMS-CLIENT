@@ -4,27 +4,35 @@ import AppButton from "../../components/other/AppButton";
 import BasicSelect from "../../components/other/BasicSelector";
 import RequestTableHeader from "../../components/other/RequestTableHeader";
 import { Link } from "react-router-dom";
-
-type RequestObj = {
-  item: string;
-  quantity: number;
-  priority: "low" | "medium" | "high";
-  reason: string;
-  from: {
-    userId?: string;
-    departmentName?: string;
-  };
-};
+import { useUserContext } from "../../hooks/UserContextHook";
+import Loading from "../../components/other/Loading";
+import { priorityLevels, PriorityType, RequestObj } from "../../types/Request";
+import { useRequestManagementContext } from "../../hooks/useRequestHook";
 
 function NewRequest() {
   const [item, setItem] = React.useState("");
   const [quantity, setQuantity] = React.useState("");
   const [reason, setReason] = React.useState("");
-  const [priority, setPriority] = React.useState<
-    "low" | "medium" | "high" | ""
-  >("");
+  const [priority, setPriority] = React.useState<PriorityType>("Low");
   const [requesterId, setRequesterId] = React.useState("");
   const [department, setDepartment] = React.useState("Finance");
+
+  const { user, isLoading } = useUserContext();
+  const { makeRequest, state } = useRequestManagementContext();
+  const { requests, loading, error } = state;
+
+  React.useEffect(() => {
+    setRequesterId(user?.user?.employeeId ?? "");
+    setDepartment(user?.user?.department ?? "");
+  }, [user?.user]);
+
+  if (isLoading) {
+    return (
+      <div className="loadingParentDiv">
+        <Loading />
+      </div>
+    );
+  }
 
   const possibleItems = [
     { value: "A4 Books", label: "A4 Books" },
@@ -34,13 +42,7 @@ function NewRequest() {
     { value: "Markers", label: "Markers" },
   ];
 
-  const priorityLevels = [
-    { value: "low", label: "Low" },
-    { value: "medium", label: "Medium" },
-    { value: "high", label: "High" },
-  ];
-
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
     if (!item || !quantity || !reason || !priority || !requesterId) {
@@ -59,19 +61,18 @@ function NewRequest() {
       },
     };
 
-    console.log("New Request Object:", newRequest);
-
+    await makeRequest(newRequest);
     setItem("");
     setQuantity("");
     setReason("");
-    setPriority("");
+    setPriority("Low");
     setRequesterId("");
   };
 
   return (
     <div className="m-2">
       <RequestTableHeader subtitle="Here you can create and make a new request">
-        <Link to={"/"}>
+        <Link to={"/department/requests"}>
           <AppButton variant="contained" color="primary">
             All requests
           </AppButton>
@@ -95,6 +96,7 @@ function NewRequest() {
               type="number"
               value={quantity}
               onChange={(e) => setQuantity(e.target.value)}
+              error={error}
             />
           </div>
 
@@ -103,9 +105,7 @@ function NewRequest() {
               label="Priority Level"
               value={priority}
               options={priorityLevels}
-              onChange={(value) =>
-                setPriority(value as "low" | "medium" | "high")
-              }
+              onChange={(value) => setPriority(value as PriorityType)}
             />
           </div>
 
@@ -114,6 +114,7 @@ function NewRequest() {
               label="Reasons for Requesting"
               value={reason}
               onChange={(e) => setReason(e.target.value)}
+              error={error}
             />
           </div>
 
@@ -131,7 +132,12 @@ function NewRequest() {
         </div>
 
         <div className="m-2">
-          <AppButton variant="contained" color="secondary" type="submit">
+          <AppButton
+            disabled={loading}
+            variant="contained"
+            color="secondary"
+            type="submit"
+          >
             Submit Request
           </AppButton>
         </div>
